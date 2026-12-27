@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Truc català</title>
+<meta name="claude:search" content="Joc de cartes Truc català per a dos jugadors en línia, cadascun al seu mòbil. Es juguen tres bases, es canta truc o tres i guanya qui arriba a 12 punts. Interfície en català, taula verd fosc.">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#1f5c4a;--ink:#fff8e7;--card:#fffdf5;--cink:#23211d;--gold:#f2b630;--red:#b3362b;--blue:#1f5f99;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10342a;--card:#ece6d4}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10342a;--card:#ece6d4}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Georgia,serif}
+main{max-width:430px;margin:auto;padding:14px;text-align:center}
+h1{font-size:1.3rem;margin:0 0 6px}
+.row{display:flex;justify-content:center;gap:10px;min-height:118px;align-items:center;margin:8px 0}
+.c{width:78px;height:114px;border:0;border-radius:9px;background:var(--card);color:var(--cink);font:bold 1.7rem Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.c small{font-size:.75rem}.c i{font-style:normal;font-size:2rem}
+button.c:enabled{cursor:pointer;outline:2px solid var(--gold)}
+.back{background:repeating-linear-gradient(45deg,var(--red) 0 6px,var(--gold) 6px 9px)}
+.slot{width:78px;height:114px;border:2px dashed #fff5;border-radius:9px}
+#msg{min-height:3em;font-size:1.05rem}
+.b{font:bold 1rem Georgia,serif;padding:10px 18px;margin:4px;border:0;border-radius:24px;background:var(--gold);color:#23211d}
+details{text-align:left;margin-top:12px}
+#table{position:relative}#last{position:absolute;left:0;font-size:.8rem}#last div{display:flex;gap:4px;justify-content:center;margin:3px 0}#last span{width:32px;padding:4px 0;border-radius:5px;background:var(--card);color:var(--cink);font-weight:bold}
+#score{display:flex;align-items:stretch;gap:8px}.pl{flex:1;background:#0004;border-radius:12px;padding:6px}.pl strong{display:block;font-size:2.6rem;line-height:1.1;color:var(--gold)}.dots{display:grid;grid-template-columns:repeat(6,8px);gap:3px;justify-content:center}.dots i{width:8px;height:8px;border-radius:50%;background:#fff3}.dots i.on{background:var(--gold)}.stake{align-self:center;font-size:.75rem}.stake b{display:block;font-size:1.6rem}
+.c.fig{box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 5px var(--gold);line-height:1.15}.c .num{font-size:.8rem}.c.fig b{font-size:.95rem}
+#board{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;width:100%}#board button{aspect-ratio:1;padding:0;border:0;min-width:0;background:#fff2;color:var(--ink);font:9px Georgia,serif}#board .b3M{background:#a8402f}#board .b2M{background:#b9702a}#board .b3L{background:#2a5f91}#board .b2L{background:#4b86a8}button.t,#board button.t{background:var(--card);color:var(--cink);font-weight:bold}#board button.t{font-size:13px}#board button.new{background:var(--gold)}.rack{width:44px;height:48px;border:0;border-radius:6px;font-size:1.1rem}.rack.sel{outline:3px solid var(--gold)}#me{gap:4px;min-height:60px}
+</style></head><body><main>
+<h1>Truc català</h1>
+<div id="score"></div>
+<div class="row" id="cpu"></div>
+<div id="tricks"></div>
+<div class="row" id="table"></div>
+<div id="msg" aria-live="polite"></div>
+<div class="row" id="me"></div>
+<div id="act"></div>
+<details><summary>Regles</summary><p>Força de les cartes: 3, 2, 1, 12, 11, 10, 7, 6, 5, 4. El coll no compta. Qui guanya dues bases de tres s’emporta la mà. En cas d’empat, decideix la primera base guanyada; amb tres empats guanya qui no ha repartit.</p><p>Una mà val 1 punt, 2 amb «truc» i 3 amb «tres». Si no s’accepta, el rival guanya l’aposta anterior. A 11 punts, es tria jugar la mà per 3 punts o deixar-la per 1. La partida va a 12.</p></details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const RANK=[4,5,6,7,10,11,12,1,2,3],SUITS=[['oros','🪙','#8a5a00'],['copes','🏆','#b3362b'],['espases','⚔️','#1f5f99'],['bastons','🪵','#2f6b2f']];
+const str=c=>c%10;
+const FIG={10:['Sota','💂'],11:['Cavall','🐴'],12:['Rei','🤴']};
+let g=null,my=null,client=null,seen=0,up=false,hiddenAt=0;
+let code=location.hash.slice(1).toUpperCase();
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+if(!code)code=load('truc-last')||'';
+const topic=k=>'truc-catalan-jeu/'+code+'/'+k;
+const put=(k,v,retain=true)=>{if(client&&client.connected)client.publish(topic(k),JSON.stringify(v),{qos:1,retain})};
+const save=()=>{if(solo)return keep(g&&g.m?(g.cpu?'mots-cpu':'mots-local'):'truc-solo',JSON.stringify(g));keep('truc-'+code,JSON.stringify({seat:my,g}));keep('truc-last',code)};
+let solo=false,timer;
+const here=()=>solo||Date.now()-seen<16000;
+const ping=()=>put('p'+my,1,false);
+function deal(s,dealer){
+ const d=[...Array(40).keys()];
+ for(let i=39;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+ const lead=1-dealer,n={s,dealer,hands:[d.slice(0,3),d.slice(3,6)],table:[null,null],last:null,res:[],lead,turn:lead,stake:1,right:null,offer:null,eleven:null,noBet:false,over:false,msg:'Nova mà.'};
+ const el=[0,1].filter(i=>s[i]===11);
+ if(el.length){n.noBet=true;if(el.length===1)n.eleven=el[0];n.msg=el.length===2?'11 iguals: mà decisiva.':'El jugador '+(el[0]+1)+' té 11 punts i tria: jugar o deixar.'}
+ return n;
+}
+function end(n,w,pts){
+ n.s[w]=n.s[0]===11&&n.s[1]===11?12:Math.min(12,n.s[w]+pts);
+ n.over=true;n.offer=null;n.eleven=null;
+ n.msg=n.s[w]>=12?'El jugador '+(w+1)+' guanya la partida!':'El jugador '+(w+1)+' suma '+pts+(pts>1?' punts.':' punt.');
+}
+function play(n,c){
+ n.hands[my].splice(n.hands[my].indexOf(c),1);n.table[my]=c;
+ if(n.table[1-my]===null){n.turn=1-my;n.msg='El jugador '+(my+1)+' ha tirat.';return}
+ const d=str(n.table[0])-str(n.table[1]),w=d>0?0:d<0?1:-1,r=n.res;r.push(w);
+ let win=[0,1].find(i=>r.filter(x=>x===i).length===2);
+ if(win===undefined&&r.length>1&&r.includes(-1))win=r.find(x=>x>=0);
+ if(win===undefined&&r.length===3)win=1-n.dealer;
+ n.last=n.table;n.table=[null,null];
+ if(win!==undefined)return end(n,win,n.stake);
+ if(w>=0)n.lead=w;
+ n.turn=n.lead;n.msg=w<0?'Base empatada.':'Base per al jugador '+(w+1)+'.';
+}
+function act(fn){
+ if(!up)return render();
+ const n=g?JSON.parse(JSON.stringify(g)):null,out=fn(n)||n;
+ out.v=((g&&g.v)||0)+1;g=out;save();put('state',g);render();
+}
+function receive(d){
+ const mine=g?g.v||0:-1,v=d.v||0;
+ if(g&&JSON.stringify(d)===JSON.stringify(g))return;
+ /* le plus récent gagne ; à égalité, le créateur fait foi */
+ if(v>mine||(v===mine&&my===1)){g=d;save();render()}else put('state',g);
+}
+function connect(){
+ if(solo||!window.mqtt)return;
+ if(client)client.end(true);
+ up=false;
+ const c=client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{keepalive:15,connectTimeout:8000,reconnectPeriod:2000,will:{topic:topic('p'+my),payload:'0',qos:1,retain:false}});
+ const lost=()=>{if(c===client&&up){up=false;render()}};
+ c.on('close',lost);c.on('offline',lost);c.on('error',()=>{});
+ c.on('connect',()=>c.subscribe(topic('#'),{qos:1},e=>{
+  if(c!==client)return;
+  if(e){c.reconnect();return}
+  up=true;ping();render();
+  setTimeout(()=>{if(c===client&&g)put('state',g)},1500);
+ }));
+ c.on('message',(t,m)=>{
+  if(c!==client)return;
+  try{const d=JSON.parse(m.toString());
+   if(t===topic('state'))receive(d);
+   else if(t===topic('p'+(1-my))){const was=here();seen=d?Date.now():0;if(d&&!was){ping();if(g)put('state',g)}render()}
+  }catch(e){}
+ });
+ render();
+}
+function start(seat){
+ my=seat;
+ if(!code)code=Math.random().toString(36).slice(2,10).toUpperCase();
+ location.hash=code;
+ try{const s=JSON.parse(load('truc-'+code));if(s&&s.seat===my)g=s.g}catch(e){}
+ save();connect();render();
+}
+function resume(){
+ let s=null;try{s=JSON.parse(load('truc-'+code))}catch(e){}
+ if(s&&(s.seat===0||s.seat===1))start(s.seat);else render();
+}
+let wasHere=false;
+setInterval(()=>{if(my===null)return;ping();if(wasHere!==here()){wasHere=here();render()}},5000);
+/* retour dans le navigateur ou changement de réseau : on repart d’une connexion neuve */
+const wake=()=>{if(my!==null)connect()};
+addEventListener('online',wake);
+addEventListener('offline',()=>{if(!solo){up=false;render()}});
+addEventListener('pageshow',e=>{if(e.persisted)wake()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(!up||Date.now()-hiddenAt>5000)wake();else ping()});
+if(navigator.connection)navigator.connection.addEventListener('change',wake);
+addEventListener('hashchange',()=>{if(location.hash.slice(1).toUpperCase()!==code)location.reload()});
+function invite(){const u=location.href;if(navigator.share)navigator.share({url:u}).catch(()=>{});else prompt('Copia aquest enllaç',u)}
+function quit(){keep('truc-solo-on','');if(!solo)keep('truc-last','');history.replaceState(null,'',location.pathname);location.reload()}
+const call=n=>{n.offer={by:my,v:n.stake+1};n.msg='El jugador '+(my+1)+' canta «'+(n.stake===1?'Truc':'Tres')+'!»'};
+function btn(label,fn){const b=document.createElement('button');b.className='b';b.textContent=label;b.onclick=fn;$('act').append(b)}
+function card(box,c,fn){const e=document.createElement(fn?'button':'div');
+ if(c===null||c===undefined)e.className='slot';else if(c==='back')e.className='c back';
+ else{const u=SUITS[Math.floor(c/10)];const n=RANK[c%10],f=FIG[n];e.className='c';e.innerHTML=f?`<span class="num">${n} ${u[1]}</span><i>${f[1]}</i><b>${f[0]}</b><small style="color:${u[2]}">${u[0]}</small>`:`<i>${u[1]}</i>${n}<small style="color:${u[2]}">${u[0]}</small>`;if(f)e.classList.add('fig')}
+ if(fn)e.onclick=fn;$(box).append(e)}
+function lastTrick(o){
+ const w=g.res[g.res.length-1],box=document.createElement('div');box.id='last';
+ const mini=c=>{const u=SUITS[Math.floor(c/10)];const n=RANK[c%10];return `<span>${FIG[n]?FIG[n][0][0]:n}<br>${u[1]}</span>`};
+ box.innerHTML=`<b>${w<0?'Empat':w===my?'Base guanyada':'Base perduda'}</b><div>${mini(g.last[o])}${mini(g.last[my])}</div><small>rival · tu</small>`;
+ $('table').append(box);
+}
+function render(){
+ ['cpu','table','me','act'].forEach(i=>$(i).innerHTML='');$('score').textContent=$('tricks').textContent='';
+ const mm=(g&&g.m)||(my===null&&menu==='mots');document.querySelector('h1').textContent=mm?'Mots encreuats':my===null&&!menu&&!code?'Jocs':'Truc català';document.querySelector('details').hidden=mm||(my===null&&!menu);
+ if(my===null&&!code&&menu!=='truc'){
+  if(!menu){$('msg').textContent='Tria un joc.';btn('El Truc',()=>{menu='truc';render()});btn('Mots encreuats',()=>{menu='mots';render()})}
+  else{$('msg').textContent='Com voleu jugar?';btn('En línia',mOnline);btn('Al mateix mòbil',mLocal);btn('Contra l’ordinador',mComputer);btn('Tornar',()=>{menu=null;render()})}
+  return}
+ if(my===null){
+  $('msg').textContent=code?'Partida '+code+': qui ets?':'Crea una partida i envia l’enllaç a l’altre jugador.';
+  btn('Contra l’ordinador',startSolo);
+  if(code){btn('Unir-me',()=>start(1));btn('Soc el creador',()=>start(0));btn('Una altra partida',quit)}else btn('Crear partida',()=>start(0));
+  return}
+ if(!solo&&!window.mqtt){$('msg').textContent='No s’ha pogut carregar.';btn('Recarregar',()=>location.reload());return}
+ if(!g){
+  $('msg').textContent=!up?'Connectant al servidor…':here()?'Connectats!':'Esperant l’altre jugador.';
+  if(up&&here())btn('Començar la partida',()=>act(()=>deal([0,0],1)));
+  else{btn('Enviar l’enllaç',invite);btn('Tornar-ho a provar',wake)}
+  btn('Sortir',quit);return}
+ if(g.m)return mots();
+ const o=1-my;
+ const side=(n,label)=>`<div class="pl"><span>${label}</span><strong>${n}</strong><div class="dots">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(12-n)}</div></div>`;
+ $('score').innerHTML=side(g.s[my],'Tu')+`<div class="stake">en joc<b>${g.stake}</b></div>`+side(g.s[o],'Rival');
+ $('tricks').textContent='Bases: '+(g.res.map(r=>r<0?'empat':r===my?'tu':'rival').join(', ')||'cap');
+ g.hands[o].forEach(()=>card('cpu','back'));
+ card('table',g.table[o]);card('table',g.table[my]);if(g.last)lastTrick(o);
+ const free=!g.over&&!g.offer&&g.eleven===null,mine=free&&g.turn===my,live=up;
+ g.hands[my].forEach(c=>card('me',c,mine&&live?()=>act(n=>play(n,c)):null));
+ $('msg').textContent=g.msg+(free?(mine?' Et toca tirar.':' Toca al rival.'):'');
+ if(g.over){const fin=Math.max(...g.s)>=12;btn(fin?'Nova partida':'Mà següent',()=>act(n=>deal(fin?[0,0]:n.s,1-n.dealer)))}
+ else if(g.eleven===my){btn('Jugar (3 punts)',()=>act(n=>{n.eleven=null;n.stake=3;n.msg='La mà val 3 punts.'}));btn('Deixar (1 punt)',()=>act(n=>end(n,o,1)))}
+ else if(g.offer&&g.offer.by===o){
+  const take=n=>{n.stake=n.offer.v;n.right=my;n.offer=null;n.msg='Acceptat: '+n.stake+' punts.'};
+  btn('Vull',()=>act(take));btn('No vull',()=>act(n=>end(n,o,n.stake)));
+  if(g.offer.v===2)btn('Tres!',()=>act(n=>{take(n);call(n)}));
+ }else if(mine&&!g.noBet&&g.stake<3&&g.right!==o)btn(g.stake===1?'Truc!':'Tres!',()=>act(call));
+ $('msg').textContent+=!up?' ⚠️ Reconnectant…':solo?'':here()?' 🟢':' ⚪ Rival absent.';
+ if(!up)btn('Tornar-ho a provar',wake);else if(!here())btn('Enviar l’enllaç',invite);
+ btn('Sortir',quit);
+ cpuPlan();
+}
+function startSolo(){
+ solo=true;my=0;up=true;keep('truc-solo-on','1');history.replaceState(null,'',location.pathname);
+ try{g=JSON.parse(load('truc-solo'))}catch(e){g=null}
+ if(!g){g=deal([0,0],1);save()}
+ render();
+}
+function cpuPlan(){
+ clearTimeout(timer);
+ if(!solo||!g||g.m||g.over)return;
+ if(g.eleven===1||(g.offer?g.offer.by===0:g.eleven===null&&g.turn===1))timer=setTimeout(cpuMove,1200);
+}
+function cpuMove(){
+ const n=JSON.parse(JSON.stringify(g)),h=n.hands[1],v=h.map(str).sort((a,b)=>b-a);
+ const power=(v[0]||0)+(v[1]||0)+4*n.res.filter(r=>r===1).length;
+ const take=()=>{n.stake=n.offer.v;n.right=1;n.offer=null;n.msg='Acceptat: '+n.stake+' punts.'};
+ my=1;
+ if(n.eleven===1){if(power>=14){n.eleven=null;n.stake=3;n.msg='La mà val 3 punts.'}else end(n,0,1)}
+ else if(n.offer){
+  if(n.offer.v===2&&power>=16&&Math.random()<.5){take();call(n)}
+  else if(power>=(n.offer.v===2?10:14)||Math.random()<.1)take();
+  else end(n,0,n.stake);
+ }else if(!n.noBet&&n.stake<3&&n.right!==0&&(power>=15&&Math.random()<.6||Math.random()<.05))call(n);
+ else{
+  const s=[...h].sort((a,b)=>str(a)-str(b)),t=n.table[0];
+  play(n,t!==null?s.find(c=>str(c)>str(t))??s.find(c=>str(c)===str(t))??s[0]:n.res.length?s[s.length-1]:s[Math.min(1,s.length-1)]);
+ }
+ my=0;g=n;save();render();
+}
+/* ---- diccionari i ordinador ---- */
+let dict=null,dictState='';
+const URLS=['https://cdn.jsdelivr.net/gh/jig/diccionari@master/catala.dic','https://cdn.jsdelivr.net/gh/jig/diccionari@main/catala.dic','https://raw.githubusercontent.com/jig/diccionari/master/catala.dic','https://raw.githubusercontent.com/jig/diccionari/main/catala.dic'];
+const plain=w=>w.normalize('NFD').replace(/[\u0300-\u0326\u0328-\u036f]/g,'').normalize('NFC');
+function prepare(text){
+ const set=new Set();
+ for(const line of text.split('\n')){
+  const w=line.trim().split(/[\s\/]/)[0];
+  if(w.length<2||w.length>15||w[0]!==w[0].toLowerCase())continue;
+  const p=plain(w);if(/^[a-zç·]+$/.test(p))set.add(p);
+ }
+ return [...set].sort();
+}
+async function loadDict(){
+ if(dictState)return;dictState='load';
+ for(const u of URLS){
+  try{const r=await fetch(u);if(!r.ok)continue;const d=prepare(await r.text());if(d.length<50000)continue;dict=d;dictState='ok';render();return}catch(e){}
+ }
+ dictState='fail';render();
+}
+function find(w){let a=0,b=dict.length;while(a<b){const m=(a+b)>>1;if(dict[m]<w)a=m+1;else b=m}return a}
+const isWord=w=>dict[find(w)]===w;
+const isPrefix=w=>{const x=dict[find(w)];return !!x&&x.startsWith(w)};
+const allValid=words=>words.filter(w=>!isWord(w.toLowerCase()));
+/* meilleur coup : essaie chaque départ dans les deux sens, en élaguant par préfixe */
+function mBest(board,rack){
+ let best=null;const first=!board.some(Boolean),used=rack.map(()=>false),cells=[];
+ const near=i=>first?i===112:[i,i-1,i+1,i-15,i+15].some(j=>board[j]);
+ function grow(i,d,w,touch){
+  if(i<0)return;
+  const nx=(d===1&&i%15===14)||i+d>224?-1:i+d;
+  const go=(l,t)=>{const s=w+l.toLowerCase();if(!isPrefix(s))return;
+   if(cells.length&&t&&(nx<0||!board[nx])&&isWord(s)){const r=mCheck(board,cells);if(typeof r!=='string'&&(!best||r.pts>best.pts)&&!allValid(r.words).length)best={cells:cells.slice(),words:r.words,pts:r.pts}}
+   grow(nx,d,s,t)};
+  if(board[i])return go(board[i].l,true);
+  const tried={};
+  rack.forEach((l,k)=>{if(used[k]||tried[l]||l==='?')return;tried[l]=used[k]=true;cells.push({i,l,blank:false});go(l,touch||near(i));cells.pop();used[k]=false});
+ }
+ for(const d of [1,15])for(let i=0;i<225;i++){
+  const prev=(d===1&&i%15===0)?-1:i-d;
+  if(prev>=0&&board[prev])continue;
+  let reach=false;for(let k=0,j=i;k<8&&j<225;k++,j+=d){if(near(j))reach=true;if(d===1&&j%15===14)break}
+  if(reach)grow(i,d,'',false);
+ }
+ return best;
+}
+function mCpu(){
+ const n=JSON.parse(JSON.stringify(g)),b=mBest(n.b,n.r[1]);
+ if(b){n.p=b;mAccept(n)}else mPass(n,n.bag.length>=n.r[1].length);
+ n.v=(g.v||0)+1;g=n;save();render();
+}
+function mComputer(){
+ solo=true;my=0;up=true;keep('truc-solo-on','c');history.replaceState(null,'',location.pathname);
+ try{g=JSON.parse(load('mots-cpu'))}catch(e){g=null}
+ if(!g){g=mNew();g.cpu=1;save()}
+ render();
+}
+/* ---- Mots encreuats ---- */
+let menu=null,sel=null,pl=[],plv='',shown='';
+const TILES='A:12:1 E:13:1 I:8:1 R:8:1 S:8:1 N:6:1 O:5:1 T:5:1 L:4:1 U:4:1 C:3:2 D:3:2 M:3:2 B:2:3 G:2:3 P:2:3 F:1:4 V:1:4 H:1:8 J:1:8 QU:1:8 Z:1:8 L·L:1:10 NY:1:10 Ç:1:10 X:1:10 ?:2:0'.split(' ').map(s=>s.split(':'));
+const VAL=Object.fromEntries(TILES.map(t=>[t[0],+t[2]]));
+const BON={'0,4':'3M','2,2':'2M','4,4':'2M','7,7':'2M','1,1':'3L','3,6':'3L','0,7':'2L','2,5':'2L','5,7':'2L','6,6':'2L'};
+const bonus=i=>{const x=i%15,y=Math.floor(i/15);return BON[[Math.min(x,14-x),Math.min(y,14-y)].sort((a,b)=>a-b).join()]||''};
+function mNew(){
+ const bag=TILES.flatMap(t=>Array(+t[1]).fill(t[0]));
+ for(let i=bag.length-1;i;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+ return {m:1,b:Array(225).fill(null),r:[bag.splice(0,7),bag.splice(0,7)],bag,s:[0,0],turn:0,p:null,pass:0,over:false,msg:'Comença el jugador 1.'};
+}
+/* cells : [{i,l,blank,k}] ; retourne les mots et les points, ou un texte d’erreur */
+function mCheck(board,cells){
+ if(!cells.length)return 'Posa alguna fitxa.';
+ const all=board.slice(),fresh={};cells.forEach(c=>{all[c.i]=c;fresh[c.i]=1});
+ const xs=cells.map(c=>c.i%15),ys=cells.map(c=>Math.floor(c.i/15));
+ const row=ys.every(y=>y===ys[0]),col=xs.every(x=>x===xs[0]);
+ if(!row&&!col)return 'Les fitxes han d’anar en línia.';
+ const ids=cells.map(c=>c.i).sort((a,b)=>a-b);
+ for(let i=ids[0];i<=ids[ids.length-1];i+=row?1:15)if(!all[i])return 'No deixis forats.';
+ const first=!board.some(Boolean);
+ if(first&&(!fresh[112]||cells.length<2))return 'La primera paraula ha de passar pel centre.';
+ const next=(i,d)=>{const j=i+d;return j<0||j>224||(Math.abs(d)===1&&Math.floor(j/15)!==Math.floor(i/15))?-1:j};
+ const words={};let pts=0,linked=first;
+ for(const c of cells)for(const d of [1,15]){
+  let i=c.i;while(next(i,-d)>=0&&all[next(i,-d)])i=next(i,-d);
+  const key=i+':'+d;if(words[key])continue;
+  let w='',sum=0,mult=1,n=0,old=false;
+  for(;i>=0&&all[i];i=next(i,d)){
+   const t=all[i],b=fresh[i]?bonus(i):'';let v=t.blank?0:VAL[t.l];
+   if(!fresh[i])old=true;if(b[1]==='L')v*=+b[0];if(b[1]==='M')mult*=+b[0];
+   w+=t.l;sum+=v;n++;
+  }
+  if(n>1){words[key]=w;pts+=sum*mult;if(old)linked=true}
+ }
+ if(!linked)return 'La paraula ha de tocar les altres.';
+ if(!Object.keys(words).length)return 'Cal una paraula de dues lletres o més.';
+ return {words:Object.values(words),pts:pts+(cells.length===7?50:0)};
+}
+function mEnd(n){
+ n.over=true;[0,1].forEach(i=>n.s[i]-=n.r[i].reduce((a,l)=>a+VAL[l],0));
+ n.msg=n.s[0]===n.s[1]?'Empat!':'Guanya el jugador '+(n.s[0]>n.s[1]?1:2)+'!';
+}
+function mAccept(n){
+ const p=n.turn;n.p.cells.forEach(c=>{n.b[c.i]={l:c.l,blank:c.blank};n.r[p].splice(n.r[p].indexOf(c.blank?'?':c.l),1)});
+ n.r[p].push(...n.bag.splice(0,7-n.r[p].length));n.s[p]+=n.p.pts;n.msg=n.p.words.join(', ')+': +'+n.p.pts;
+ n.p=null;n.pass=0;n.turn=1-p;if(!n.r[p].length)mEnd(n);
+}
+function mPass(n,swap){
+ const p=n.turn;
+ if(swap){const old=n.r[p];n.r[p]=n.bag.splice(0,old.length);n.bag.push(...old);n.bag.sort(()=>Math.random()-.5)}
+ n.msg='El jugador '+(p+1)+(swap?' canvia fitxes.':' passa.');n.pass++;n.turn=1-p;if(n.pass>=4)mEnd(n);
+}
+function mots(){
+ loadDict();clearTimeout(timer);
+ if(solo)my=g.cpu?0:g.p?1-g.turn:g.turn;
+ if(g.cpu&&g.turn===1&&!g.over&&dict)timer=setTimeout(mCpu,500);
+ if(plv!==code+g.v){plv=code+g.v;pl=[];sel=null}
+ $('score').innerHTML=[0,1].map(i=>`<div class="pl"><span>${g.cpu?(i?'Ordinador':'Tu'):solo?'Jugador '+(i+1):i===my?'Tu':'Rival'}</span><strong>${g.s[i]}</strong></div>`).join('');
+ $('tricks').textContent='Sac: '+g.bag.length+' fitxes';
+ const board=document.createElement('div');board.id='board';$('table').append(board);
+ const mine=!g.over&&!g.p&&g.turn===my&&(solo||up);
+ const hidden=solo&&!g.cpu&&!g.over&&!g.p&&shown!==g.turn+':'+g.v;
+ for(let i=0;i<225;i++){
+  const e=document.createElement('button'),t=pl.find(c=>c.i===i)||(g.p&&g.p.cells.find(c=>c.i===i))||g.b[i],isNew=t&&!g.b[i];
+  e.className=t?(isNew?'t new':'t'):'b'+bonus(i);e.textContent=t?t.l:bonus(i);
+  if(mine&&!hidden)e.onclick=()=>{
+   const k=pl.findIndex(c=>c.i===i);
+   if(k>=0)pl.splice(k,1);
+   else if(!t&&sel!==null){let l=g.r[my][sel],blank=l==='?';
+    if(blank){l=(prompt('Quina lletra representa el comodí?')||'').trim().toUpperCase();if(l==='?'||!VAL[l])return}
+    pl.push({i,l,blank,k:sel});sel=null}
+   render()};
+  board.append(e);
+ }
+ $('msg').textContent=g.msg+(g.p?' Proposta: '+g.p.words.join(', ')+' (+'+g.p.pts+')':'')+(solo||g.over?'':!up?' ⚠️ Reconnectant…':(g.turn===my?' Et toca.':' Toca al rival.')+(here()?' 🟢':' ⚪'));
+ $('msg').textContent+=dictState==='load'?' Carregant el diccionari…':dictState==='fail'?' Diccionari no disponible'+(g.cpu?'.':': el rival valida les paraules.'):'';
+ if(g.over)btn('Nova partida',()=>act(o=>{const x=mNew();if(o.cpu)x.cpu=1;return x}));
+ else if(g.cpu&&dictState==='fail')btn('Tornar a carregar',()=>{dictState='';render()});
+ else if(g.p){if(g.turn!==my&&(solo||up)){btn('Acceptar',()=>act(mAccept));btn('Rebutjar',()=>act(n=>{n.p=null;n.msg='Paraula rebutjada.'}))}}
+ else if(hidden)btn('Mostrar fitxes del jugador '+(g.turn+1),()=>{shown=g.turn+':'+g.v;render()});
+ else{
+  g.r[my].forEach((l,k)=>{const e=document.createElement('button'),used=pl.some(c=>c.k===k);e.className='t rack'+(sel===k?' sel':'');e.innerHTML=used?'':l+`<sub>${VAL[l]}</sub>`;
+   if(mine&&!used)e.onclick=()=>{sel=k;render()};$('me').append(e)});
+  if(mine){
+   btn('Jugar',()=>{const r=mCheck(g.b,pl);if(typeof r==='string'){$('msg').textContent=r;return}if(dictState==='load'){$('msg').textContent='Espera: el diccionari s’està carregant.';return}
+    if(dict){const bad=allValid(r.words);if(bad.length){$('msg').textContent='No és al diccionari: '+bad.join(', ');return}}
+    act(n=>{n.p={cells:pl,words:r.words,pts:r.pts};n.msg='';if(dict)mAccept(n)})});
+   btn('Passar',()=>act(n=>mPass(n)));
+   if(g.bag.length>=g.r[my].length)btn('Canviar totes',()=>act(n=>mPass(n,true)));
+  }
+ }
+ if(!solo&&!here())btn('Enviar l’enllaç',invite);
+ if(dict)btn('Comprovar una paraula',()=>{const w=(prompt('Quina paraula?')||'').trim().toLowerCase();if(w)$('msg').textContent='«'+w+'»'+(isWord(plain(w))?' és':' no és')+' al diccionari ('+dict.length.toLocaleString('ca')+' formes).'});
+ btn('Sortir',quit);
+}
+function mLocal(){
+ solo=true;my=0;up=true;keep('truc-solo-on','m');history.replaceState(null,'',location.pathname);
+ try{g=JSON.parse(load('mots-local'))}catch(e){g=null}
+ if(!g){g=mNew();save()}
+ render();
+}
+function mOnline(){start(0);g=mNew();g.v=1;save();render()}
+if(load('truc-solo-on')==='c'&&!location.hash)mComputer();else if(load('truc-solo-on')==='m'&&!location.hash)mLocal();else if(load('truc-solo-on')==='1'&&!location.hash)startSolo();else if(code)resume();else render();
+</script></body></html>
