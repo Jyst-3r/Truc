@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="ca"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Truc català</title>
+<meta name="claude:search" content="Joc de cartes Truc català per a dos jugadors en línia, cadascun al seu mòbil. Es juguen tres bases, es canta truc o tres i guanya qui arriba a 12 punts. Interfície en català, taula verd fosc.">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--bg:#1f5c4a;--ink:#fff8e7;--card:#fffdf5;--cink:#23211d;--gold:#f2b630;--red:#b3362b;--blue:#1f5f99;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10342a;--card:#ece6d4}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10342a;--card:#ece6d4}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Georgia,serif}
+main{max-width:430px;margin:auto;padding:14px;text-align:center}
+h1{font-size:1.3rem;margin:0 0 6px}
+.row{display:flex;justify-content:center;gap:10px;min-height:118px;align-items:center;margin:8px 0}
+.c{width:78px;height:114px;border:0;border-radius:9px;background:var(--card);color:var(--cink);font:bold 1.7rem Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.c small{font-size:.75rem}.c i{font-style:normal;font-size:2rem}
+button.c:enabled{cursor:pointer;outline:2px solid var(--gold)}
+.back{background:repeating-linear-gradient(45deg,var(--red) 0 6px,var(--gold) 6px 9px)}
+.slot{width:78px;height:114px;border:2px dashed #fff5;border-radius:9px}
+#msg{min-height:3em;font-size:1.05rem}
+.b{font:bold 1rem Georgia,serif;padding:10px 18px;margin:4px;border:0;border-radius:24px;background:var(--gold);color:#23211d}
+details{text-align:left;margin-top:12px}
+#table{position:relative}#last{position:absolute;left:0;font-size:.8rem}#last div{display:flex;gap:4px;justify-content:center;margin:3px 0}#last span{width:32px;padding:4px 0;border-radius:5px;background:var(--card);color:var(--cink);font-weight:bold}
+#score{display:flex;align-items:stretch;gap:8px}.pl{flex:1;background:#0004;border-radius:12px;padding:6px}.pl strong{display:block;font-size:2.6rem;line-height:1.1;color:var(--gold)}.dots{display:grid;grid-template-columns:repeat(6,8px);gap:3px;justify-content:center}.dots i{width:8px;height:8px;border-radius:50%;background:#fff3}.dots i.on{background:var(--gold)}.stake{align-self:center;font-size:.75rem}.stake b{display:block;font-size:1.6rem}
+.c.fig{box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 5px var(--gold);line-height:1.15}.c .num{font-size:.8rem}.c.fig b{font-size:.95rem}
+#me{gap:4px;min-height:60px}
+#score:has(.dots){gap:4px;max-width:220px;margin:auto;font-size:.7rem}#score:has(.dots) .pl{padding:3px;border-radius:8px}#score:has(.dots) strong{font-size:1.3rem}#score .dots{grid-template-columns:repeat(6,4px);gap:2px}#score .dots i{width:4px;height:4px}#score .stake b{font-size:.9rem}#lang{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:6px;padding:3px 7px;font:11px Georgia,serif;background:#0005;color:var(--ink);border:1px solid #fff4;border-radius:10px}
+
+
+.c[class*=" s"]{position:relative;justify-content:space-between;padding:3px 2px;line-height:1.1;box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px #6b5a3a}.c .num{position:absolute;top:5px;left:7px;font-size:.8rem}.c small{font-size:.65rem;display:block}.c small+small{display:none}.pips{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:2px;flex:1;width:62px;padding-top:12px}.pips svg{width:17px;height:21px}.p1 svg{width:42px;height:58px}.p2 svg,.p3 svg{width:24px;height:30px}.p2,.p3{flex-direction:column;flex-wrap:nowrap;align-items:center}.p3 svg{height:26px}.p4 svg{width:24px;height:30px}.p4,.p5,.p6{padding-inline:6px}.p7 svg,.p8 svg,.p9 svg{width:15px;height:19px}.figure{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:6px}.figure>svg:first-child{width:52px;height:60px}.figure .pip{width:16px;height:16px}#last .pip{width:16px;height:16px}
+.c[class*=" s"]{padding:0;box-shadow:0 1px 4px #0006;background:#fbf7ea}.c svg.face{width:100%;height:100%}
+#think{display:flex;justify-content:center;align-items:baseline;gap:4px;color:var(--gold);font-style:italic;margin-bottom:4px}#think[hidden]{display:none}#think i{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:dot 1s infinite}#think i:nth-of-type(2){animation-delay:.2s}#think i:nth-of-type(3){animation-delay:.4s}@keyframes dot{0%,100%{opacity:.2}50%{opacity:1}}
+#table .c.win{transform:scale(1.15);outline:4px solid var(--gold);box-shadow:0 0 18px 6px var(--gold);animation:win .6s ease-out;z-index:1}#table .c.lose{opacity:.4;transform:scale(.9)}@keyframes win{0%{transform:scale(1)}60%{transform:scale(1.3)}100%{transform:scale(1.15)}}.res{display:inline-block;margin-top:8px;padding:6px 18px;border-radius:20px;font-size:1.3rem;font-weight:bold;background:#fff3;animation:win .6s ease-out}.res.good{background:var(--gold);color:#23211d}.res.bad{background:var(--red)}
+main.home .row:empty{display:none}main.home #msg{font-size:1.4rem;font-style:italic;color:var(--gold);margin:14px 0}.b.game{display:block;width:100%;padding:14px;border-radius:18px;background:#0004;color:var(--ink);border:2px solid var(--gold);font-size:1.3rem}.b.game svg{display:block;width:85%;margin:0 auto 8px}
+:root{--h:clamp(78px,13.5vh,114px)}main{padding:6px 10px}h1{font-size:1.1rem;margin:0 0 4px}
+.c,.slot{height:var(--h);width:calc(var(--h)*.684)}#cpu .c{height:calc(var(--h)*.6);width:calc(var(--h)*.41)}
+.row{min-height:0;margin:4px 0;gap:8px}#msg{min-height:1.45em;font-size:.95rem}#tricks{font-size:.85rem}
+.b{padding:7px 14px;margin:2px;font-size:.9rem}#score .pl{padding:1px 4px}#score .pl span{font-size:.75rem}#score:has(.dots) strong{font-size:1.1rem}
+details{margin-top:8px}.rules h3{margin:8px 0 2px;color:var(--gold);font-size:.95rem}.rules ul{margin:0;padding-left:18px;font-size:.85rem}
+html[lang=ca] .rules[lang=fr],html[lang=fr] .rules[lang=ca]{display:none}
+#party{position:fixed;inset:0;z-index:20;background:#000c;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#party>div{display:flex;flex-direction:column;align-items:center;animation:pop .7s ease-out}#party span{font-size:5rem}#party h2{margin:4px;color:#f2b630;font-size:1.8rem}#party p{margin:0;color:#fff8e7}#party b{font-size:2rem;color:#fff8e7;margin:8px}#party small{color:#fff8e7;opacity:.7}
+#party i{position:absolute;top:-20px;width:8px;height:14px;animation:fall 2.5s linear infinite}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.1)}100%{transform:scale(1)}}
+#cpu:empty,#me:empty{display:none}#sum{width:100%;border:3px solid #fff5;border-radius:16px;padding:8px;background:#0003}#sum.good{border-color:var(--gold)}#sum.bad{border-color:var(--red)}#sum h2{margin:0;font-size:1.6rem}#sum.good h2{color:var(--gold)}#sum p{margin:0}#sum p strong{font-size:2.4rem;color:var(--gold)}#sum .cols{display:flex;justify-content:space-around;margin:6px 0}#sum .col{display:flex;flex-direction:column;align-items:center;gap:6px}#sum em{font-size:.8rem}#sum .c,#sum .slot{--h:clamp(70px,11.5vh,96px)}#sum .c.win{outline:3px solid var(--gold);box-shadow:0 0 12px 3px var(--gold)}
+:root{--h:clamp(80px,18vh,132px);--h:clamp(80px,18dvh,132px)}main{display:flex;flex-direction:column;min-height:100vh;min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}main>*{flex-shrink:0}details{margin-top:auto;padding:8px 0 2px}#score .pl{padding:3px 4px}#score:has(.dots) strong{font-size:1.35rem}#msg{font-size:1.05rem}#tricks{font-size:.95rem}#cpu,#table,#me{margin:6px 0}
+#score .pl{flex:1 1 0;min-width:0}#score .stake{flex:0 0 52px}
+#score:has(.dots){max-width:290px;width:100%}#score .pl span{display:block;font-size:.75rem;white-space:nowrap}
+</style></head><body><main>
+<h1>Truc català</h1>
+<div id="score"></div>
+<div class="row" id="cpu"></div>
+<div id="tricks"></div>
+<div class="row" id="table"></div>
+<div id="msg" aria-live="polite"></div>
+<div id="think" role="status" hidden><span>L’ordinador pensa</span><i></i><i></i><i></i></div>
+<div class="row" id="me"></div>
+<div id="act"></div>
+<details><summary>Regles</summary><div class="rules" lang="ca"><h3>Material</h3><ul><li>2 jugadors, 48 cartes: oros, copes, espases i bastons, de l’1 al 9, Sota (10), Cavall (11) i Rei (12).</li><li>Força: <b>3, 2, 1, Rei, Cavall, Sota, 9, 8, 7, 6, 5, 4</b>. El coll no compta.</li></ul><h3>La mà</h3><ul><li>3 cartes per jugador. La donada s’alterna i comença qui no ha repartit.</li><li>Fins a 3 bases. Qui guanya una base comença la següent; si hi ha empat, torna a començar el mateix.</li></ul><h3>Qui guanya la mà</h3><ul><li>Qui guanya 2 bases.</li><li>1a base empatada: qui guanya la següent.</li><li>2a o 3a empatada: qui ha guanyat la 1a.</li><li>3 empats: mà nul·la, 0 punts per a tots dos.</li></ul><h3>Truc i Tres</h3><ul><li>Es canta al teu torn, abans de tirar.</li><li>Sense cantar: 1 punt. Truc: 2. Tres: 3.</li><li>Davant d’un Truc: vull, no vull o Tres.</li><li>No voler un Truc dona 1 punt; un Tres, 2.</li><li>Després d’un Truc acceptat, tots dos poden cantar Tres.</li></ul><h3>A 11 punts</h3><ul><li>Qui té 11 mira les cartes i tria: jugar (la mà val 3) o deixar (1 punt per al rival).</li><li>No es pot cantar Truc ni Tres.</li><li>Si tots dos en tenen 11, qui guanya la mà guanya la partida.</li></ul><h3>Final</h3><ul><li>Guanya qui arriba primer a 12 punts.</li></ul></div><div class="rules" lang="fr"><h3>Matériel</h3><ul><li>2 joueurs, 48 cartes : deniers, coupes, épées et bâtons, de 1 à 9, Valet (10), Cavalier (11) et Roi (12).</li><li>Force : <b>3, 2, 1, Roi, Cavalier, Valet, 9, 8, 7, 6, 5, 4</b>. La couleur ne compte pas.</li></ul><h3>La manche</h3><ul><li>3 cartes chacun. La donne alterne et celui qui n’a pas distribué commence.</li><li>3 plis au maximum. Le gagnant d’un pli entame le suivant ; après une égalité, le même recommence.</li></ul><h3>Gagner la manche</h3><ul><li>Gagner 2 plis.</li><li>1er pli égal : le vainqueur du suivant.</li><li>2e ou 3e pli égal : le vainqueur du 1er.</li><li>3 égalités : manche nulle, 0 point à chacun.</li></ul><h3>Truc et Tres</h3><ul><li>On annonce à son tour, avant de poser sa carte.</li><li>Sans annonce : 1 point. Truc : 2. Tres : 3.</li><li>Face à un Truc : accepter, refuser ou dire Tres.</li><li>Refuser un Truc donne 1 point ; un Tres, 2.</li><li>Après un Truc accepté, les deux joueurs peuvent dire Tres.</li></ul><h3>À 11 points</h3><ul><li>Le joueur à 11 voit ses cartes et choisit : jouer (la manche vaut 3) ou laisser (1 point à l’adversaire).</li><li>Aucun Truc ni Tres.</li><li>Si les deux ont 11, le gagnant de la manche remporte la partie.</li></ul><h3>Fin</h3><ul><li>Le premier à 12 points gagne.</li></ul></div></details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const RANK=[4,5,6,7,8,9,10,11,12,1,2,3],SUITS=[['oros','🪙','#8a5a00'],['copes','🏆','#b3362b'],['espases','⚔️','#1f5f99'],['bastons','🪵','#2f6b2f']];
+const str=c=>c%12;
+const FIG={10:['Sota','💂'],11:['Cavall','🐴'],12:['Rei','🤴']};
+let g=null,my=null,client=null,seen=0,up=false,hiddenAt=0;
+let code=location.hash.slice(1).toUpperCase();
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+if(!code)code=load('truc-last')||'';
+const topic=k=>'truc-catalan-jeu/'+code+'/'+k;
+const put=(k,v,retain=true)=>{if(client&&client.connected)client.publish(topic(k),JSON.stringify(v),{qos:1,retain})};
+const save=()=>{if(solo)return keep(g&&g.m?(g.cpu?'mots-cpu':'mots-local'):'truc-solo',JSON.stringify(g));keep('truc-'+code,JSON.stringify({seat:my,g}));keep('truc-last',code)};
+let solo=false,timer;
+const here=()=>solo||Date.now()-seen<16000;
+const ping=()=>put('p'+my,1,false);
+function deal(s,dealer){
+ const d=[...Array(48).keys()];
+ for(let i=47;i;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+ const lead=1-dealer,n={d:48,s,dealer,hands:[d.slice(0,3),d.slice(3,6)],table:[null,null],last:null,res:[],lead,turn:lead,stake:1,right:null,offer:null,eleven:null,noBet:false,over:false,msg:'Nova mà.'};
+ const el=[0,1].filter(i=>s[i]===11);
+ if(el.length){n.noBet=true;if(el.length===1)n.eleven=el[0];n.msg=el.length===2?'11 iguals: mà decisiva.':'El jugador '+(el[0]+1)+' té 11 punts i tria: jugar o deixar.'}
+ return n;
+}
+function end(n,w,pts){
+ n.won={w,pts,ref:!!n.offer};
+ n.s[w]=n.s[0]===11&&n.s[1]===11?12:Math.min(12,n.s[w]+pts);
+ n.over=true;n.offer=null;n.eleven=null;
+ n.msg=n.s[w]>=12?'El jugador '+(w+1)+' guanya la partida!':'El jugador '+(w+1)+' suma '+pts+(pts>1?' punts.':' punt.');
+}
+function play(n,c){
+ n.seen=(n.seen||[]).concat(c);
+ n.hands[my].splice(n.hands[my].indexOf(c),1);n.table[my]=c;
+ if(n.table[1-my]===null){n.turn=1-my;n.msg='El jugador '+(my+1)+' ha tirat.';return}
+ const d=str(n.table[0])-str(n.table[1]),w=d>0?0:d<0?1:-1,r=n.res;r.push(w);(n.hist=n.hist||[]).push(n.table.slice());
+ let win=[0,1].find(i=>r.filter(x=>x===i).length===2);
+ if(win===undefined&&r.length>1&&r.includes(-1))win=r.find(x=>x>=0);
+ if(win===undefined&&r.length===3){n.last=n.table;n.table=[null,null];n.over=true;n.offer=null;n.msg='Mà nul·la: 0 punts.';n.won={w:-1,pts:0};return}
+ n.last=n.table;n.table=[null,null];
+ if(win!==undefined)return end(n,win,n.stake);
+ if(w>=0)n.lead=w;
+ n.turn=n.lead;n.msg=w<0?'Base empatada.':'Base per al jugador '+(w+1)+'.';
+}
+function act(fn){
+ if(!up)return render();
+ const n=g?JSON.parse(JSON.stringify(g)):null,out=fn(n)||n;
+ out.v=((g&&g.v)||0)+1;g=out;save();put('state',g);render();
+}
+function receive(d){
+ const mine=g?g.v||0:-1,v=d.v||0;
+ if(g&&JSON.stringify(d)===JSON.stringify(g))return;
+ /* le plus récent gagne ; à égalité, le créateur fait foi */
+ if(v>mine||(v===mine&&my===1)){g=d;save();render()}else put('state',g);
+}
+function connect(){
+ if(solo||!window.mqtt)return;
+ if(client)client.end(true);
+ up=false;
+ const c=client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{keepalive:15,connectTimeout:8000,reconnectPeriod:2000,will:{topic:topic('p'+my),payload:'0',qos:1,retain:false}});
+ const lost=()=>{if(c===client&&up){up=false;render()}};
+ c.on('close',lost);c.on('offline',lost);c.on('error',()=>{});
+ c.on('connect',()=>c.subscribe(topic('#'),{qos:1},e=>{
+  if(c!==client)return;
+  if(e){c.reconnect();return}
+  up=true;ping();render();
+  setTimeout(()=>{if(c===client&&g)put('state',g)},1500);
+ }));
+ c.on('message',(t,m)=>{
+  if(c!==client)return;
+  try{const d=JSON.parse(m.toString());
+   if(t===topic('state'))receive(d);
+   else if(t===topic('p'+(1-my))){const was=here();seen=d?Date.now():0;if(d&&!was){ping();if(g)put('state',g)}render()}
+  }catch(e){}
+ });
+ render();
+}
+function start(seat){
+ my=seat;
+ if(!code)code=Math.random().toString(36).slice(2,10).toUpperCase();
+ location.hash=code;
+ try{const s=JSON.parse(load('truc-'+code));if(s&&s.seat===my)g=s.g}catch(e){}
+ save();connect();render();
+}
+function resume(){
+ let s=null;try{s=JSON.parse(load('truc-'+code))}catch(e){}
+ if(s&&(s.seat===0||s.seat===1))start(s.seat);else render();
+}
+let wasHere=false;
+setInterval(()=>{if(my===null)return;ping();if(wasHere!==here()){wasHere=here();render()}},5000);
+/* retour dans le navigateur ou changement de réseau : on repart d’une connexion neuve */
+const wake=()=>{if(my!==null)connect()};
+addEventListener('online',wake);
+addEventListener('offline',()=>{if(!solo){up=false;render()}});
+addEventListener('pageshow',e=>{if(e.persisted)wake()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(!up||Date.now()-hiddenAt>5000)wake();else ping()});
+if(navigator.connection)navigator.connection.addEventListener('change',wake);
+addEventListener('hashchange',()=>{if(location.hash.slice(1).toUpperCase()!==code)location.reload()});
+function invite(){const u=location.href;if(navigator.share)navigator.share({url:u}).catch(()=>{});else prompt('Copia aquest enllaç',u)}
+function quit(){keep('truc-solo-on','');if(!solo)keep('truc-last','');try{history.replaceState(null,'',location.pathname)}catch(e){location.hash=''}location.reload()}
+const call=n=>{n.offer={by:my,v:n.stake+1};n.msg='El jugador '+(my+1)+' canta «'+(n.stake===1?'Truc':'Tres')+'!»'};
+function restart(){
+ if(!confirm('Reiniciar la partida?'))return;
+ const v=(g.v||0)+1;
+ g=deal([0,0],1);
+ g.v=v;save();render();
+}
+function btn(label,fn){
+ if(label==='Sortir'&&solo&&g&&(!g.m||g.cpu))btn('Reiniciar',restart);const b=document.createElement('button');b.className='b';b.textContent=label;b.onclick=fn;$('act').append(b)}
+function card(box,c,fn){const e=document.createElement(fn?'button':'div');
+ if(c===null||c===undefined)e.className='slot';else if(c==='back')e.className='c back';
+ else{const u=SUITS[Math.floor(c/12)];const n=RANK[c%12],s=Math.floor(c/12),f=FIG[n];e.className='c s'+s+(f?' fig':'');e.innerHTML=art(n,s);e.setAttribute('aria-label',n+' '+u[0])}
+ if(fn)e.onclick=fn;$(box).append(e)}
+/* dessins originaux dans le style traditionnel : cadre à coupures, chiffres en coin */
+const svg=(v,b,c='')=>`<svg class="${c}" viewBox="${v}" aria-hidden="true">${b}</svg>`;
+const K='stroke="#1c1a17" stroke-width=".7"',RED='#d9432f',BLUE='#23479a',YEL='#f5c518',GRN='#2f7d3a';
+const PIP=[
+ `<circle cx="10" cy="10" r="9.3" fill="${YEL}" ${K}/><circle cx="10" cy="10" r="7" fill="none" stroke="#1c1a17" stroke-width="1" stroke-dasharray="1.2 1"/><circle cx="10" cy="10" r="3" fill="#ffe27a" ${K}/><path d="M10 4.5v2M10 13.5v2M4.500 10h2M13.500 10h2M6 6l1.500 1.500M12.500 12.500l1.500 1.500M14 6l-1.500 1.500M7.500 12.500L6 14" ${K}/>`,
+ `<path d="M3 2h14q0 9-5.500 10v4l4 3h-11l4-3v-4Q3 11 3 2z" fill="${RED}" ${K}/><path d="M3 2h14v3H3zM6 17h8v2H6z" fill="${YEL}" ${K}/><circle cx="10" cy="8" r="1.8" fill="${BLUE}" ${K}/>`,
+ `<path d="M8 6h4v10l-2 4-2-4z" fill="#cfe4f2" ${K}/><path d="M4 5q6 3 12 0v2.500q-6 3-12 0z" fill="${YEL}" ${K}/><path d="M9 1h2v5H9z" fill="${RED}" ${K}/><circle cx="10" cy="1.500" r="1.500" fill="${YEL}" ${K}/>`,
+ `<path d="M8.500 19L6 6q-1-6 4-5.500T14 6l-2.500 13z" fill="${GRN}" ${K}/><path d="M7 8l-3-1 2-2zM13 11l3-1-2-2zM8 14l-3 0 2-2z" fill="${GRN}" ${K}/><path d="M9 18h2v2H9z" fill="${RED}" ${K}/>`];
+PIP.forEach((b,i)=>SUITS[i][1]=svg('0 0 20 20',b,'pip'));
+const at=(s,x,y,k)=>`<g transform="translate(${x-10*k} ${y-10*k}) scale(${k})">${PIP[s]}</g>`;
+const SPOTS={1:[[39,57]],2:[[39,34],[39,80]],3:[[39,28],[39,57],[39,86]],4:[[25,34],[53,34],[25,80],[53,80]],5:[[24,30],[54,30],[39,57],[24,84],[54,84]],6:[[25,28],[53,28],[25,57],[53,57],[25,86],[53,86]],7:[[25,27],[53,27],[39,42],[25,57],[53,57],[25,86],[53,86]],8:[[25,23],[53,23],[25,45],[53,45],[25,69],[53,69],[25,91],[53,91]],9:[[22,28],[39,28],[56,28],[22,57],[39,57],[56,57],[22,86],[39,86],[56,86]]};
+const head=(x,y)=>`<path d="M${x-9} ${y}q-1 12 5 12l1-9zM${x+9} ${y}q1 12-5 12l-1-9z" fill="#c9c4b8" ${K}/><circle cx="${x}" cy="${y}" r="7" fill="#f6c9a0" ${K}/><path d="M${x-3} ${y-1}h1M${x+2} ${y-1}h1M${x-2} ${y+3}h4" ${K}/>`;
+const grass=`<path d="M12 104q4-9 10-3q5-8 11-1q6-7 12 0q7-8 12-1q6-4 9 5z" fill="${GRN}" ${K}/>`;
+function figure(n,s){
+ if(n===12)return grass+`<path d="M19 103l8-57q12-6 24 0l10 57z" fill="${RED}" ${K}/><path d="M33 47h12l5 56H28z" fill="${BLUE}" ${K}/><path d="M29 46l-4 57h6l4-55zM49 46l4 57h-6l-4-55z" fill="#fff" ${K}/><path d="M28 58v3M27 72v3M26 88v3M50 58v3M51 72v3M52 88v3" stroke="#1c1a17" stroke-width="1.6"/><path d="M39 55l5 20-5 24-5-24z" fill="${YEL}" ${K}/>`+head(39,35)+`<path d="M32 37q7 20 14 0q-7 5-14 0z" fill="#eee" ${K}/><path d="M29 29l-1-13 6 6 5-9 5 9 6-6-1 13z" fill="${YEL}" ${K}/>`+at(s,20,58,1.25);
+ if(n===11)return grass+`<path d="M13 73q-2-14 8-20l8 9 25 1q11 2 8 18l5 17-7-9-3 15h-5l1-17-18-1-6 8-6 8-3-3 8-12-4-9q-6 2-9-1z" fill="#e4e2dc" ${K}/><path d="M22 55q10 3 11 13M57 66q9 5 7 21" fill="none" stroke="#8d8a83" stroke-width="2.500"/><circle cx="18" cy="63" r="1" fill="#1c1a17"/><path d="M34 63h19l2 14H32z" fill="${RED}" ${K}/><path d="M32 76h23" stroke="${YEL}" stroke-width="3"/><path d="M34 65l4-27h14l3 26z" fill="${BLUE}" ${K}/><path d="M44 62v20h5V66z" fill="#1c1a17"/>`+head(45,30)+`<path d="M36 25q9-12 18 0z" fill="${YEL}" ${K}/><path d="M51 19q14-6 11 13q-2-9-11-9z" fill="${RED}" ${K}/>`+at(s,23,32,1.2);
+ return grass+`<path d="M32 74l-4 27h7l4-24 4 24h7l-4-27z" fill="#dbe4ee" ${K}/><path d="M27 98h9v5H25zM43 98h9l2 5H43z" fill="#1c1a17"/><path d="M27 77l5-31h15l6 31z" fill="${RED}" ${K}/><path d="M28 72h24M32 47l7 9 8-9" fill="none" stroke="${YEL}" stroke-width="3"/><path d="M31 49l-11 14 5 4 9-10zM47 49l10 17-5 3-7-11z" fill="${BLUE}" ${K}/>`+head(40,35)+`<path d="M31 30q8-13 19-1z" fill="${BLUE}" ${K}/><path d="M47 22q14-4 9 14q-1-10-10-9z" fill="${RED}" ${K}/>`+at(s,20,54,1.3);
+}
+function art(n,s){
+ const edge=y=>{const g=[0,1,2,3][s],w=68/(g+1);return Array.from({length:g+1},(_,i)=>`M${5+i*w+(i?3:0)} ${y}H${5+(i+1)*w-(i<g?3:0)}`).join('')};
+ const num=`<text x="7" y="15" font-size="10" font-weight="bold" fill="#1c1a17">${n}</text>`;
+ const k=n===1?2.9:n<4?1.35:n<7?1.15:n<9?1:.8;
+ return svg('0 0 78 114',`<path d="${edge(5)}${edge(109)}M5 5V109M73 5V109" fill="none" ${K}/>`+(n<10?SPOTS[n].map(p=>at(s,p[0],p[1],k)).join(''):figure(n,s))+num+`<g transform="rotate(180 39 57)">${num}</g>`,'face');
+}
+function lastTrick(o){
+ const w=g.res[g.res.length-1],box=document.createElement('div');box.id='last';
+ const mini=c=>{const u=SUITS[Math.floor(c/12)];const n=RANK[c%12];return `<span>${FIG[n]?FIG[n][0][0]:n}<br>${u[1]}</span>`};
+ box.innerHTML=`<b>${w<0?'Empat':w===my?'Base guanyada':'Base perduda'}</b><div>${mini(g.last[o])}${mini(g.last[my])}</div><small>rival · tu</small>`;
+ $('table').append(box);
+}
+let hold=0,holdKey;
+/* fin de pli : on laisse les deux cartes sur la table avant de continuer */
+function showTrick(o){
+ const w=g.res[g.res.length-1];
+ card('table',g.last[o]);card('table',g.last[my]);
+ const c=$('table').children;
+ if(c.length>1&&c[0].classList){
+  if(w>=0){c[w===my?1:0].classList.add('win');c[w===my?0:1].classList.add('lose')}
+ }
+ $('msg').innerHTML=`<span class="res ${w<0?'':w===my?'good':'bad'}">${w<0?'Empat':w===my?'Base guanyada':'Base perduda'}</span>`;
+}
+let entered=false;
+function home(){
+ const face=(x,f)=>`<g transform="translate(${x} 0)"><circle cx="32" cy="34" r="29" fill="#f6cf9a" stroke="#23211d" stroke-width="2.5"/><g fill="none" stroke="#23211d" stroke-width="3" stroke-linecap="round">${f}</g></g>`;
+ const eye=x=>`<path d="M${x} 29v1" stroke-width="6"/>`;
+ btn('El Truc',()=>{entered=true;render()});
+ const b=$('act').children[0];b.classList.add('game');
+ b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 204 68" aria-hidden="true">${face(0,eye(22)+'<path d="M36 29q6-6 12 0M20 45q12 11 24 0"/>')+face(70,eye(22)+eye(42)+'<path d="M15 19q7-8 14-2M35 17q7-6 14 2M23 47h18"/>')+face(140,eye(22)+eye(42)+'<path d="M20 43q12 8 24 0"/><path d="M27 48v5q5 8 10 0v-5z" fill="#d9574a" stroke-width="2"/>')}</svg>`);
+}
+let party=null,partied=false;
+function celebrate(){
+ if(partied)return;partied=true;
+ const won=g.s[my]>g.s[1-my];
+ party=document.createElement('div');party.id='party';
+ party.innerHTML=Array.from({length:40},(_,i)=>`<i style="left:${i*97%100}%;animation-delay:${i%10/5}s;background:${['#f2b630','#b3362b','#fff8e7','#4b86d8'][i%4]}"></i>`).join('')+`<div><span>🏆</span><h2>${won?'Has guanyat!':solo?'Ha guanyat l’ordinador!':'Ha guanyat el rival!'}</h2><p>Campió de la partida</p><b>${Math.max(...g.s)} – ${Math.min(...g.s)}</b><small>Toca per continuar</small></div>`;
+ party.onclick=()=>party.remove();
+ document.querySelector('main').append(party);
+}
+/* bilan de la manche, à la place du plateau */
+function summary(o){
+ const {w,pts,ref}=g.won,rows=(g.hist||[]).slice();
+ if(g.table.some(c=>c!==null))rows.push(g.table);
+ const mini=(c,win)=>{if(c===null)return '<div class="slot"></div>';const s=Math.floor(c/12);return `<div class="c s${s}${win?' win':''}">${art(RANK[c%12],s)}</div>`};
+ const cols=[0,1,2].map(i=>{const t=rows[i],r=g.res[i];
+  return `<div class="col"><em>Base ${i+1}</em>${t?mini(t[o],r===o)+mini(t[my],r===my):'<div class="slot"></div><div class="slot"></div>'}<small>${r===undefined?'No jugada':r<0?'Empat':r===my?'Tu':'Rival'}</small></div>`}).join('');
+ $('table').innerHTML=`<div id="sum" class="${w<0?'':w===my?'good':'bad'}"><h2>${w<0?'Mà nul·la':w===my?'Mà guanyada':'Mà perduda'}</h2><p><strong>+${pts}</strong> <span>${pts===1?'punt':'punts'}</span></p>${ref?'<p>Aposta no acceptada</p>':''}<div class="cols">${cols}</div><small>Dalt: rival · A baix: tu</small></div>`;
+ $('cpu').innerHTML=$('me').innerHTML='';$('tricks').textContent=$('msg').textContent='';
+}
+/* le message partagé parle de « jugador 1/2 » : chaque écran le reformule pour son lecteur */
+function say(m){
+ const f=(re,me,him)=>{m=m.replace(re,(x,n,rest='')=>(+n-1===my?me:him)+(typeof rest==='string'?rest:''))};
+ f(/El jugador (\d) té 11 punts i tria/,'Tens 11 punts, tria','El rival té 11 punts i tria');
+ f(/El jugador (\d) guanya la partida!/,'Guanyes la partida!','El rival guanya la partida!');
+ f(/El jugador (\d) suma /,'Sumes ','El rival suma ');
+ f(/El jugador (\d) ha tirat\./,'Has tirat.','El rival ha tirat.');
+ f(/Base per al jugador (\d)\./,'Base per a tu.','Base per al rival.');
+ f(/El jugador (\d) canta /,'Cantes ','El rival canta ');
+ return m;
+}
+function render(){
+ if(partied&&!(g&&g.over&&Math.max(...g.s)>=12)){if(party&&party.remove)party.remove();partied=false}
+ $('think').hidden=true;
+ const start0=my===null&&!code&&!entered;document.querySelector('main').className=my===null?'home':'';
+ ['cpu','table','me','act'].forEach(i=>$(i).innerHTML='');$('score').textContent=$('tricks').textContent='';
+ document.querySelector('h1').textContent='Truc català';
+ if(start0){$('msg').textContent='Benvinguts trucaires d’aquí i d’allà';home();return}
+ if(my===null){
+  if(!code)btn('Tornar',()=>{entered=false;render()});
+  $('msg').textContent=code?'Partida '+code+': qui ets?':'Crea una partida i envia l’enllaç a l’altre jugador.';
+  btn('Contra l’ordinador',startSolo);
+  if(code){btn('Unir-me',()=>start(1));btn('Soc el creador',()=>start(0));btn('Una altra partida',quit)}else btn('Crear partida',()=>start(0));
+  return}
+ if(!solo&&!window.mqtt){$('msg').textContent='No s’ha pogut carregar.';btn('Recarregar',()=>location.reload());return}
+ if(!g){
+  $('msg').textContent=!up?'Connectant al servidor…':here()?'Connectats!':'Esperant l’altre jugador.';
+  if(up&&here())btn('Començar la partida',()=>act(()=>deal([0,0],1)));
+  else{btn('Enviar l’enllaç',invite);btn('Tornar-ho a provar',wake)}
+  btn('Sortir',quit);return}
+ if(g.m)return quit(); /* ancienne partie de lettres */
+ const o=1-my;
+ const key=g.last?g.last.join()+'|'+g.res.length:'';
+ if(holdKey!==undefined&&key&&key!==holdKey){clearTimeout(hold);hold=setTimeout(()=>{hold=0;render()},2800)}
+ holdKey=key;
+ if(g.d!==48){$('msg').textContent='Baralla nova de 48 cartes.';if(up||solo)btn('Mà següent',()=>act(n=>deal(n.s,n.dealer)));btn('Sortir',quit);return}
+ const side=(n,label)=>`<div class="pl"><span>${label}</span><strong>${n}</strong><div class="dots">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(12-n)}</div></div>`;
+ $('score').innerHTML=side(g.s[my],'Tu')+`<div class="stake">en joc<b>${g.stake}</b></div>`+side(g.s[o],'Rival');
+ $('tricks').textContent='Bases: '+(g.res.map(r=>r<0?'empat':r===my?'tu':'rival').join(', ')||'cap');
+ g.hands[o].forEach(()=>card('cpu','back'));
+ if(!hold){card('table',g.table[o]);card('table',g.table[my]);if(g.last)lastTrick(o)}
+ const free=!g.over&&!g.offer&&g.eleven===null,mine=!hold&&free&&g.turn===my,live=up;
+ g.hands[my].forEach(c=>card('me',c,mine&&live?()=>act(n=>play(n,c)):null));
+ $('msg').textContent=say(g.msg)+(free?(mine?' Et toca tirar.':' Toca al rival.'):'');
+ if(hold){showTrick(o);btn('Sortir',quit);return}
+ if(g.over){const fin=Math.max(...g.s)>=12;if(fin)celebrate();if(g.won)summary(o);btn(fin?'Nova partida':'Mà següent',()=>act(n=>deal(fin?[0,0]:n.s,1-n.dealer)))}
+ else if(g.eleven===my){btn('Jugar (3 punts)',()=>act(n=>{n.eleven=null;n.stake=3;n.msg='La mà val 3 punts.'}));btn('Deixar (1 punt)',()=>act(n=>end(n,o,1)))}
+ else if(g.offer&&g.offer.by===o){
+  const take=n=>{n.stake=n.offer.v;n.right=my;n.offer=null;n.msg='Acceptat: '+n.stake+' punts.'};
+  btn('Vull',()=>act(take));btn('No vull',()=>act(n=>end(n,o,n.stake)));
+  if(g.offer.v===2)btn('Tres!',()=>act(n=>{take(n);call(n)}));
+ }else if(mine&&!g.noBet&&g.stake<3)btn(g.stake===1?'Truc!':'Tres!',()=>act(call));
+ $('msg').textContent+=!up?' ⚠️ Reconnectant…':solo?'':here()?' 🟢':' ⚪ Rival absent.';
+ if(!up)btn('Tornar-ho a provar',wake);else if(!here())btn('Enviar l’enllaç',invite);
+ btn('Sortir',quit);
+ cpuPlan();
+}
+function startSolo(){
+ solo=true;my=0;up=true;keep('truc-solo-on','1');try{history.replaceState(null,'',location.pathname)}catch(e){}
+ try{g=JSON.parse(load('truc-solo'))}catch(e){g=null}
+ if(!g){g=deal([0,0],1);save()}
+ render();
+}
+function cpuPlan(){
+ clearTimeout(timer);
+ if(!solo||hold||!g||g.m||g.over)return;
+ if(g.eleven===1||(g.offer?g.offer.by===0:g.eleven===null&&g.turn===1)){$('think').hidden=false;timer=setTimeout(cpuMove,1800+Math.random()*1200)}
+}
+/* chances de l’ordinateur : il distribue au hasard les cartes qu’il n’a pas vues */
+function odds(n,tries=600){
+ const known=new Set([...n.hands[1],...n.table,...(n.seen||[]),...(n.last||[])]);
+ const rest=[...Array(48).keys()].filter(c=>!known.has(c));
+ let wins=0;
+ for(let k=0;k<tries;k++){
+  const d=rest.slice(),h=[[],n.hands[1].slice()],t=n.table.slice(),r=n.res.slice();
+  while(h[0].length<n.hands[0].length)h[0].push(d.splice(Math.random()*d.length|0,1)[0]);
+  let turn=t[0]!==null?1:t[1]!==null?0:n.turn,lead=n.lead,win;
+  while(win===undefined){
+   const s=h[turn].sort((a,b)=>str(a)-str(b)),o=t[1-turn];
+   let c=o===null?s[s.length-1]:s.find(x=>str(x)>str(o))??s.find(x=>str(x)===str(o))??s[0];
+   if(c===undefined)break;
+   s.splice(s.indexOf(c),1);t[turn]=c;
+   if(o===null){turn=1-turn;continue}
+   const v=str(t[0])-str(t[1]),w=v>0?0:v<0?1:-1;r.push(w);t[0]=t[1]=null;
+   win=[0,1].find(i=>r.filter(x=>x===i).length===2);
+   if(win===undefined&&r.length>1&&r.includes(-1))win=r.find(x=>x>=0);
+   if(win===undefined&&r.length===3)win=-1;
+   if(w>=0)lead=w;turn=lead;
+  }
+  if(win===1)wins++;
+ }
+ return wins/tries;
+}
+function cpuMove(){
+ const n=JSON.parse(JSON.stringify(g)),h=n.hands[1],p=odds(n),sure=p>.999;
+ const take=()=>{n.stake=n.offer.v;n.right=1;n.offer=null;n.msg='Acceptat: '+n.stake+' punts.'};
+ my=1;
+ if(n.eleven===1){if(p>=.5){n.eleven=null;n.stake=3;n.msg='La mà val 3 punts.'}else end(n,0,1)}
+ else if(n.offer){
+  if(n.offer.v===2&&(sure||p>.75&&Math.random()<.7)){take();call(n)}
+  /* le joueur peut bluffer : on suit avec une chance raisonnable, parfois pour voir */
+  else if(p>=(n.offer.v===2?.35:.45)||p>.15&&Math.random()<.12)take();
+  else end(n,0,n.stake);
+ }else if(!n.noBet&&n.stake<3&&(p>.72&&Math.random()<(sure?.85:.65)||p>.08&&p<.4&&Math.random()<.12))call(n);
+ else{
+  const s=[...h].sort((a,b)=>str(a)-str(b)),t=n.table[0];
+  play(n,t!==null?s.find(c=>str(c)>str(t))??s.find(c=>str(c)===str(t))??s[0]:n.res.length?s[s.length-1]:s[Math.min(1,s.length-1)]);
+ }
+ my=0;g=n;save();render();
+}
+
+if(load('truc-solo-on')==='1'&&!location.hash)startSolo();else if(code)resume();else render();
+</script><button id="lang" type="button"></button>
+<script>
+/* la partie reste en catalan ; chaque téléphone traduit seulement son affichage */
+(()=>{
+const pairs=t=>t.trim().split('\n').map(l=>l.split('|'));
+const EXACT=Object.fromEntries(pairs(`
+Jocs|Jeux
+Base 1|Pli 1
+Base 2|Pli 2
+Base 3|Pli 3
+No jugada|Non joué
+Mà nul·la|Manche nulle
+Mà guanyada|Manche gagnée
+Mà perduda|Manche perdue
+punt|point
+punts|points
+Aposta no acceptada|Mise refusée
+Dalt: rival · A baix: tu|En haut : l’adversaire · en bas : vous
+Has guanyat!|Vous avez gagné !
+Ha guanyat el rival!|L’adversaire a gagné !
+Ha guanyat l’ordinador!|L’ordinateur a gagné !
+Campió de la partida|Champion de la partie
+Toca per continuar|Touchez pour continuer
+Truc català|Truc catalan
+Mots encreuats|Jeu de mots
+El Truc|Le Truc
+Tu|Vous
+Rival|Adversaire
+Ordinador|Ordinateur
+en joc|en jeu
+Regles|Règles
+Rei|Roi
+Cavall|Cavalier
+Sota|Valet
+oros|deniers
+copes|coupes
+espases|épées
+bastons|bâtons
+Unir-me|Rejoindre
+Soc el creador|Je suis le créateur
+Una altra partida|Autre partie
+Crear partida|Créer une partie
+Contra l’ordinador|Contre l’ordinateur
+En línia|En ligne
+Al mateix mòbil|Sur le même téléphone
+Tornar|Retour
+Recarregar|Recharger
+Començar la partida|Commencer la partie
+Enviar l’enllaç|Envoyer le lien
+Tornar-ho a provar|Réessayer
+Sortir|Quitter
+Reiniciar|Recommencer
+Nova partida|Nouvelle partie
+Mà següent|Manche suivante
+Jugar (3 punts)|Jouer (3 points)
+Deixar (1 punt)|Laisser (1 point)
+Vull|J’accepte
+No vull|Je refuse
+Tres!|Trois !
+Truc!|Truc !
+Acceptar|Accepter
+Rebutjar|Refuser
+Jugar|Jouer
+Passar|Passer
+Canviar totes|Tout changer
+Tornar a carregar|Recharger
+Comprovar una paraula|Vérifier un mot
+Base guanyada|Pli gagné
+Base perduda|Pli perdu
+Empat|Égalité
+rival · tu|lui · vous
+Baralla de 48 cartes en quatre colls (oros, copes, espases i bastons), cadascun amb: 1, 2, 3, 4, 5, 6, 7, 8, 9, Sota (10), Cavall (11) i Rei (12). De més forta a més fluixa: 3, 2, 1, Rei, Cavall, Sota, 9, 8, 7, 6, 5, 4. El coll no compta. Qui guanya dues bases de tres s’emporta la mà. En cas d’empat, decideix la primera base guanyada; amb tres empats la mà és nul·la (0 punts per a tothom).|Jeu de 48 cartes en quatre couleurs (deniers, coupes, épées et bâtons), chacune avec : 1, 2, 3, 4, 5, 6, 7, 8, 9, Valet (10), Cavalier (11) et Roi (12). De la plus forte à la plus faible : 3, 2, 1, Roi, Cavalier, Valet, 9, 8, 7, 6, 5, 4. La couleur ne compte pas. Deux plis sur trois gagnent la manche. En cas d’égalité, le premier pli gagné décide ; avec trois égalités, la manche est nulle (0 point à chacun).
+Una mà val 1 punt, 2 amb «truc» i 3 amb «tres». Si no s’accepta, el rival guanya l’aposta anterior. Després d’un truc acceptat, tots dos jugadors poden cantar tres. A 11 punts, es tria jugar la mà per 3 punts o deixar-la per 1. La partida va a 12.|Une manche vaut 1 point, 2 avec « truc » et 3 avec « trois ». Un refus donne à l’adversaire la mise précédente. Après un truc accepté, chacun des deux joueurs peut dire « trois ». À 11 points, on choisit de jouer la manche pour 3 points ou de la laisser pour 1. La partie va à 12.`));
+const PART=pairs(`
+Nova mà.|Nouvelle manche.
+11 iguals: mà decisiva.|11 partout : manche décisive.
+ té 11 punts i tria: jugar o deixar.| a 11 points et choisit : jouer ou laisser.
+ guanya la partida!| gagne la partie !
+ ha tirat.| a joué.
+Base empatada.|Pli égal.
+Base per al jugador |Pli pour le joueur 
+ canta «Tres!»| annonce « Trois ! »
+ canta «Truc!»| annonce « Truc ! »
+La mà val 3 punts.|La manche vaut 3 points.
+Acceptat: |Accepté : 
+El jugador |Le joueur 
+Guanya el jugador |Victoire du joueur 
+Comença el jugador 1.|Le joueur 1 commence.
+ suma | marque 
+ punts.| points.
+ punt.| point.
+ Et toca tirar.| À vous de jouer.
+ Toca al rival.| Au tour de l’adversaire.
+ Et toca.| À vous.
+ ⚠️ Reconnectant…| ⚠️ Reconnexion…
+ ⚪ Rival absent.| ⚪ Adversaire absent.
+L’ordinador pensa|L’ordinateur réfléchit
+Mà nul·la: 0 punts.|Manche nulle : 0 point.
+Tens 11 punts, tria|Vous avez 11 points, choisissez
+El rival té 11 punts i tria|L’adversaire a 11 points et choisit
+: jugar o deixar.| : jouer ou laisser.
+Guanyes la partida!|Vous gagnez la partie !
+El rival guanya la partida!|L’adversaire gagne la partie !
+Sumes |Vous marquez 
+El rival suma |L’adversaire marque 
+Has tirat.|Vous avez joué.
+El rival ha tirat.|L’adversaire a joué.
+Base per a tu.|Pli pour vous.
+Base per al rival.|Pli pour l’adversaire.
+Cantes «Truc!»|Vous annoncez « Truc ! »
+Cantes «Tres!»|Vous annoncez « Trois ! »
+El rival canta «Truc!»|L’adversaire annonce « Truc ! »
+El rival canta «Tres!»|L’adversaire annonce « Trois ! »
+Tria un joc.|Choisissez un jeu.
+Baralla nova de 48 cartes.|Nouveau jeu de 48 cartes.
+Com voleu jugar?|Comment jouer ?
+Crea una partida i envia l’enllaç a l’altre jugador.|Créez une partie et envoyez le lien à l’autre joueur.
+: qui ets?| : qui êtes-vous ?
+Partida |Partie 
+No s’ha pogut carregar.|Chargement impossible.
+Connectant al servidor…|Connexion au serveur…
+Connectats!|Connectés !
+Esperant l’altre jugador.|En attente de l’autre joueur.
+Bases: |Plis : 
+empat|égalité
+rival|adversaire
+tu|vous
+cap|aucun
+Sac: |Sac : 
+ fitxes| lettres
+Jugador |Joueur 
+Mostrar fitxes del jugador |Montrer les lettres du joueur 
+ canvia fitxes.| change ses lettres.
+ passa.| passe.
+Paraula rebutjada.|Mot refusé.
+Proposta: |Proposition : 
+Empat!|Égalité !
+ Carregant el diccionari…| Chargement du dictionnaire…
+ Diccionari no disponible| Dictionnaire indisponible
+: el rival valida les paraules.| : l’adversaire valide les mots.
+Espera: el diccionari s’està carregant.|Attendez : le dictionnaire se charge.
+No és al diccionari: |Pas dans le dictionnaire : 
+» és al diccionari (|» est dans le dictionnaire (
+» no és al diccionari (|» n’est pas dans le dictionnaire (
+ formes).| formes).
+Posa alguna fitxa.|Posez au moins une lettre.
+Les fitxes han d’anar en línia.|Les lettres doivent être alignées.
+No deixis forats.|Ne laissez pas de trou.
+La primera paraula ha de passar pel centre.|Le premier mot doit passer par le centre.
+La paraula ha de tocar les altres.|Le mot doit toucher les autres.
+Cal una paraula de dues lletres o més.|Il faut un mot d’au moins deux lettres.`).sort((a,b)=>b[0].length-a[0].length);
+const PROMPTS={'Copia aquest enllaç':'Copiez ce lien','Quina lletra representa el comodí?':'Quelle lettre représente le joker ?','Quina paraula?':'Quel mot ?','Reiniciar la partida?':'Recommencer la partie ?'};
+let lang='ca';try{lang=localStorage.getItem('lang')||'ca'}catch(e){}
+const ask=window.prompt.bind(window);const sure=window.confirm&&window.confirm.bind(window);window.confirm=q=>sure(lang==='fr'?PROMPTS[q]||q:q);window.prompt=(q,d)=>ask(lang==='fr'?PROMPTS[q]||q:q,d);
+const word=c=>/[a-zà-ÿ]/i.test(c||'');
+function fr(s,el){
+ const t=s.trim();if(EXACT[t])return s.replace(t,()=>EXACT[t]);
+ if(t==='S'&&el.closest('#last'))return 'V';
+ for(const [a,b] of PART){
+  let i=s.indexOf(a);
+  while(i>=0){
+   if((word(a[0])&&word(s[i-1]))||(word(a[a.length-1])&&word(s[i+a.length]))){i=s.indexOf(a,i+1);continue}
+   s=s.slice(0,i)+b+s.slice(i+a.length);i=s.indexOf(a,i+b.length);
+  }
+ }
+ return s;
+}
+const root=document.querySelector('main'),btn=document.getElementById('lang');
+function apply(){
+ const w=document.createTreeWalker(root,4);let n;
+ while(n=w.nextNode()){
+  const el=n.parentElement;if(el.closest('.rules'))continue;
+  if(n.nodeValue!==n._out)n._ca=n.nodeValue;
+  const out=lang==='fr'?fr(n._ca,el):n._ca;n._out=out;
+  if(n.nodeValue!==out)n.nodeValue=out;
+ }
+ btn.textContent=lang==='ca'?'FR':'CA';btn.setAttribute('aria-label',lang==='ca'?'Passer en français':'Canviar a català');
+ document.documentElement.lang=lang;
+}
+btn.onclick=()=>{lang=lang==='ca'?'fr':'ca';try{localStorage.setItem('lang',lang)}catch(e){}apply()};
+new MutationObserver(apply).observe(root,{subtree:true,childList:true,characterData:true});
+apply();
+})();
+</script>
+</body></html>
